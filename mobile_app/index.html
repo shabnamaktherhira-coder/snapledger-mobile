@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>SnapLedger Mobile Command</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #0b1120; -webkit-tap-highlight-color: transparent; }
+    .tab-active { color: #34d399; }
+    .tab-inactive { color: #94a3b8; }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen pb-24">
+
+  <!-- Top App Bar -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center font-bold text-emerald-400">
+        SL
+      </div>
+      <div>
+        <h1 class="text-base font-bold text-white leading-tight">SnapLedger<span class="text-emerald-400">.ai</span></h1>
+        <p class="text-[11px] text-slate-400">Mobile Operator Console</p>
+      </div>
+    </div>
+    <span id="aiBadge" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+      Checking AI...
+    </span>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-lg mx-auto p-4 space-y-5">
+
+    <!-- ==================== TAB 1: LOG RECEIPT ==================== -->
+    <section id="tab-receipt" class="space-y-4">
+      
+      <!-- Step 1: Client Info -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400">1. Client Details (Phone Isolated)</h2>
+        <div class="grid grid-cols-1 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Client / Business Name</label>
+            <input id="clientName" type="text" value="Scott (Reliable Roofing)" placeholder="e.g. Mike Reynolds"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Client Phone / WhatsApp Number</label>
+            <input id="clientPhone" type="tel" value="+19032755510" placeholder="+1..."
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-emerald-500">
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Upload Receipt Photo -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400">2. Upload Receipt Photo</h2>
+        <label for="receiptFile" class="block border-2 border-dashed border-slate-700 hover:border-emerald-500/60 rounded-2xl p-5 text-center cursor-pointer bg-slate-950/50 transition">
+          <input id="receiptFile" type="file" accept="image/*" class="hidden" onchange="uploadAndScan(event)">
+          <div class="text-3xl mb-1">📸</div>
+          <div class="text-sm font-semibold text-white">Tap to Upload or Take Photo</div>
+          <div class="text-xs text-slate-400 mt-1">Select receipt sent to your WhatsApp</div>
+        </label>
+        <div id="scanNotice" class="hidden text-xs p-3 rounded-xl border"></div>
+      </div>
+
+      <!-- Step 3: Verify & Save -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400">3. Verify & Save to IRS Ledger</h2>
+          <span class="text-[11px] text-slate-400">Auto-calculates Total</span>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Store / Vendor Name</label>
+            <input id="vendorName" type="text" placeholder="The Home Depot"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Date</label>
+              <input id="receiptDate" type="date"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Payment Method</label>
+              <input id="paymentMethod" type="text" value="Card" placeholder="Visa / Cash"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Official IRS Schedule C Category</label>
+            <select id="irsCategory"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+            </select>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Subtotal ($)</label>
+              <input id="subtotal" type="number" step="0.01" value="0.00" oninput="updateLiveTotal()"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Tax ($)</label>
+              <input id="taxAmount" type="number" step="0.01" value="0.00" oninput="updateLiveTotal()"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-emerald-500">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Total ($)</label>
+              <div id="totalPreview" class="w-full bg-emerald-950/40 border border-emerald-500/40 rounded-xl px-3 py-2.5 text-sm font-bold text-emerald-300 font-mono text-right">
+                $0.00
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Items Summary</label>
+            <input id="summaryNote" type="text" placeholder="e.g. Framing lumber & screws"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+          </div>
+
+          <button onclick="saveReceipt()" id="saveBtn"
+            class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3.5 rounded-xl text-sm shadow-lg shadow-emerald-500/20 transition active:scale-95">
+            ✅ Save to Client Excel & Generate Reply
+          </button>
+        </div>
+      </div>
+
+      <!-- Result Box -->
+      <div id="resultBox" class="hidden bg-emerald-950/30 border border-emerald-500/40 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-emerald-400 uppercase">Saved! Ready for Client</span>
+          <a id="downloadSavedLink" href="#" class="text-xs bg-emerald-500 text-slate-950 font-bold px-3 py-1.5 rounded-lg">
+            📥 Download Excel
+          </a>
+        </div>
+        <pre id="whatsappReplyOut" class="whitespace-pre-wrap text-xs bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-200 font-sans"></pre>
+        <button onclick="copyText('whatsappReplyOut', this)"
+          class="w-full bg-slate-800 hover:bg-slate-700 text-white font-semibold py-2.5 rounded-xl text-xs border border-slate-700">
+          📋 Copy WhatsApp Confirmation Message
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CLIENTS & EXCEL ==================== -->
+    <section id="tab-clients" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">Client Tax Ledgers</h2>
+          <p class="text-xs text-slate-400">Each phone number has an isolated IRS Excel workbook</p>
+        </div>
+        <button onclick="loadClients()" class="text-xs bg-slate-800 text-emerald-400 px-3 py-1.5 rounded-lg border border-slate-700">
+          🔄 Refresh
+        </button>
+      </div>
+      <div id="clientsList" class="space-y-3">
+        <div class="text-xs text-slate-400 text-center py-8">Loading client ledgers...</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: QUICK REPLIES ==================== -->
+    <section id="tab-replies" class="hidden space-y-4">
+      <div>
+        <h2 class="text-base font-bold text-white">1-Tap Client Replies (English)</h2>
+        <p class="text-xs text-slate-400">Tap Copy and paste straight into Gmail or WhatsApp</p>
+      </div>
+
+      <div id="replyCards" class="space-y-3"></div>
+
+      <!-- Gemini Helper -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">🤖 Custom Reply Helper (For Gemini Mobile App)</h3>
+        <p class="text-xs text-slate-400">If a client asks something unusual, paste their message below and tap Copy Prompt to ask Gemini on your phone:</p>
+        <textarea id="clientMsgInput" rows="3" placeholder="Paste client email or WhatsApp message here..."
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-400"></textarea>
+        <button onclick="copyGeminiPrompt(this)"
+          class="w-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-semibold py-2.5 rounded-xl text-xs border border-amber-500/30">
+          📋 Copy Prompt for Gemini App
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Mobile Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur border-t border-slate-800 px-4 py-2">
+    <div class="max-w-lg mx-auto grid grid-cols-3 gap-2 text-center">
+      <button onclick="switchTab('receipt')" id="nav-receipt" class="py-1.5 flex flex-col items-center tab-active">
+        <span class="text-xl">📸</span>
+        <span class="text-[11px] font-semibold mt-0.5">Log Receipt</span>
+      </button>
+      <button onclick="switchTab('clients')" id="nav-clients" class="py-1.5 flex flex-col items-center tab-inactive">
+        <span class="text-xl">📊</span>
+        <span class="text-[11px] font-semibold mt-0.5">Clients & Excel</span>
+      </button>
+      <button onclick="switchTab('replies')" id="nav-replies" class="py-1.5 flex flex-col items-center tab-inactive">
+        <span class="text-xl">💬</span>
+        <span class="text-[11px] font-semibold mt-0.5">Quick Replies</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    let currentImageFilename = null;
+
+    const QUICK_REPLIES = [
+      {
+        title: "1. Client says 'Yes, let's try the 7-day free trial'",
+        tag: "WhatsApp / Email",
+        text: `Awesome! Welcome to SnapLedger.\n\nHere is how to start your 7-day free trial:\n1. Just snap a photo of any receipt (Home Depot, fuel, supply house) and send it directly to my WhatsApp: +8801918002306\n2. I'll log every item into an IRS Schedule C tax-ready spreadsheet and send you instant confirmations.\n\nGo ahead and text your first receipt whenever you're ready!\n\nBest,\nShabnam Akther Hira\nFounder, SnapLedger.ai`
+      },
+      {
+        title: "2. Client asks 'How much does it cost after the trial?'",
+        tag: "Pricing",
+        text: `Great question! After your 7-day free trial:\n\n• Solo Contractor Plan: $149/month (up to 100 receipts/month + IRS Schedule C Excel ledger)\n• Crew Pro Plan: $249/month (unlimited receipts for 2-5 crew trucks + monthly CPA-ready export)\n\nNo long-term contracts—you can cancel anytime. Let's finish your free trial week first so you can see the time it saves!`
+      },
+      {
+        title: "3. Client asks 'How do I pay?'",
+        tag: "Billing",
+        text: `We accept direct ACH bank transfer (US routing & account number via Wise/Payoneer) or credit/debit card payment links. I'll send you a simple 1-click invoice link once your free trial week wraps up.`
+      },
+      {
+        title: "4. Sending Weekly / Trial Excel Report",
+        tag: "Delivery",
+        text: `Hi! Attached is your updated 2026 IRS Schedule C Expense Ledger with all your receipts categorized and totaled automatically.\n\nTab 1 shows every transaction, and Tab 2 ("IRS_Schedule_C_Summary") has your tax-deductible totals ready for your CPA.\n\nLet me know if you have any questions!\n\nBest,\nShabnam Akther Hira\nSnapLedger.ai`
+      },
+      {
+        title: "5. Polite Follow-Up (If no reply after 3 days)",
+        tag: "Follow-up",
+        text: `Hi there—just bumping this up in case it got buried while you were out on jobs! Happy to handle 7 days of your supply and fuel receipts for free this week so you don't have to touch data entry. Just reply 'yes' or text a receipt to +8801918002306.\n\nBest,\nShabnam`
+      }
+    ];
+
+    async function init() {
+      document.getElementById('receiptDate').value = new Date().toISOString().split('T')[0];
+
+      // Load Health & Categories
+      try {
+        const [hRes, cRes] = await Promise.all([fetch('/health'), fetch('/api/categories')]);
+        const hData = await hRes.json();
+        const cData = await cRes.json();
+
+        const badge = document.getElementById('aiBadge');
+        if (hData.vision_ai_configured) {
+          badge.innerText = "Vision AI Active";
+          badge.className = "text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+        } else {
+          badge.innerText = "Manual Assist Mode";
+          badge.className = "text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30";
+        }
+
+        const sel = document.getElementById('irsCategory');
+        cData.categories.forEach(cat => {
+          const opt = document.createElement('option');
+          opt.value = cat;
+          opt.text = cat;
+          sel.appendChild(opt);
+        });
+      } catch (err) {
+        console.error(err);
+      }
+
+      renderQuickReplies();
+      loadClients();
+    }
+
+    function switchTab(tab) {
+      ['receipt', 'clients', 'replies'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById(`nav-${t}`);
+        nav.className = `py-1.5 flex flex-col items-center ${t === tab ? 'tab-active' : 'tab-inactive'}`;
+      });
+      if (tab === 'clients') loadClients();
+    }
+
+    function updateLiveTotal() {
+      const sub = parseFloat(document.getElementById('subtotal').value) || 0;
+      const tax = parseFloat(document.getElementById('taxAmount').value) || 0;
+      document.getElementById('totalPreview').innerText = `$${(sub + tax).toFixed(2)}`;
+    }
+
+    async function uploadAndScan(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const notice = document.getElementById('scanNotice');
+      notice.classList.remove('hidden');
+      notice.className = "text-xs p-3 rounded-xl border border-slate-700 bg-slate-950 text-slate-300";
+      notice.innerText = "⏳ Scanning receipt image...";
+
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('client_phone', document.getElementById('clientPhone').value || '+10000000000');
+      formData.append('client_name', document.getElementById('clientName').value || 'Client');
+
+      try {
+        const res = await fetch('/api/scan-receipt', { method: 'POST', body: formData });
+        const data = await res.json();
+        const p = data.parsed;
+
+        currentImageFilename = p.image_filename;
+        document.getElementById('vendorName').value = p.vendor_name || '';
+        document.getElementById('receiptDate').value = p.date || new Date().toISOString().split('T')[0];
+        document.getElementById('irsCategory').value = p.category;
+        document.getElementById('subtotal').value = Number(p.subtotal || 0).toFixed(2);
+        document.getElementById('taxAmount').value = Number(p.tax_amount || 0).toFixed(2);
+        document.getElementById('paymentMethod').value = p.payment_method || 'Card';
+        document.getElementById('summaryNote').value = p.summary_note || '';
+        updateLiveTotal();
+
+        if (data.ai_mode === 'vision_ai') {
+          notice.className = "text-xs p-3 rounded-xl border border-emerald-500/40 bg-emerald-950/30 text-emerald-300";
+          notice.innerText = "✅ Vision AI extracted the receipt! Please review the numbers below and tap Save.";
+        } else {
+          notice.className = "text-xs p-3 rounded-xl border border-amber-500/40 bg-amber-950/30 text-amber-200";
+          notice.innerText = "⚠️ Photo uploaded (Vision AI key not set). Please type/verify the Store, Subtotal & Tax from the photo below, then tap Save.";
+        }
+      } catch (err) {
+        notice.className = "text-xs p-3 rounded-xl border border-red-500/40 bg-red-950/30 text-red-300";
+        notice.innerText = "❌ Could not process image. Please enter details manually below.";
+      }
+    }
+
+    async function saveReceipt() {
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.innerText = "⏳ Saving to Client Excel...";
+
+      const payload = {
+        client_phone: document.getElementById('clientPhone').value.trim(),
+        client_name: document.getElementById('clientName').value.trim(),
+        vendor_name: document.getElementById('vendorName').value.trim() || "Merchant",
+        date: document.getElementById('receiptDate').value,
+        category: document.getElementById('irsCategory').value,
+        subtotal: parseFloat(document.getElementById('subtotal').value) || 0,
+        tax_amount: parseFloat(document.getElementById('taxAmount').value) || 0,
+        payment_method: document.getElementById('paymentMethod').value.trim() || "Card",
+        summary_note: document.getElementById('summaryNote').value.trim(),
+        image_filename: currentImageFilename
+      };
+
+      try {
+        const res = await fetch('/api/save-receipt', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        document.getElementById('resultBox').classList.remove('hidden');
+        document.getElementById('whatsappReplyOut').innerText = data.reply_message;
+        document.getElementById('downloadSavedLink').href = data.download_url;
+        document.getElementById('resultBox').scrollIntoView({ behavior: 'smooth' });
+      } catch (err) {
+        alert("Error saving receipt. Please check fields.");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "✅ Save to Client Excel & Generate Reply";
+      }
+    }
+
+    async function loadClients() {
+      const list = document.getElementById('clientsList');
+      try {
+        const res = await fetch('/api/clients');
+        const data = await res.json();
+        if (!data.clients.length) {
+          list.innerHTML = `<div class="text-xs text-slate-400 text-center py-8 bg-slate-900 rounded-2xl border border-slate-800">No client ledgers yet. Log a receipt first!</div>`;
+          return;
+        }
+        list.innerHTML = data.clients.map(c => `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-white truncate">${c.display_title}</div>
+              <div class="text-xs text-slate-400 mt-0.5">${c.receipt_count} receipts • <span class="text-emerald-400 font-semibold">$${Number(c.total_usd).toFixed(2)}</span></div>
+              <div class="text-[10px] text-slate-500 font-mono truncate mt-0.5">${c.filename}</div>
+            </div>
+            <a href="/api/clients/${encodeURIComponent(c.filename)}/download"
+              class="shrink-0 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-xs font-bold px-3 py-2 rounded-xl">
+              📥 .xlsx
+            </a>
+          </div>
+        `).join('');
+      } catch (err) {
+        list.innerHTML = `<div class="text-xs text-red-400 text-center py-4">Failed to load client ledgers.</div>`;
+      }
+    }
+
+    function renderQuickReplies() {
+      const container = document.getElementById('replyCards');
+      container.innerHTML = QUICK_REPLIES.map((r, i) => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold text-white">${r.title}</h3>
+            <span class="shrink-0 text-[10px] bg-slate-800 text-emerald-400 px-2 py-0.5 rounded-full border border-slate-700">${r.tag}</span>
+          </div>
+          <pre id="reply-txt-${i}" class="whitespace-pre-wrap text-xs bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-300 font-sans">${r.text}</pre>
+          <button onclick="copyText('reply-txt-${i}', this)"
+            class="w-full bg-slate-800 hover:bg-slate-700 text-white font-semibold py-2 rounded-xl text-xs border border-slate-700">
+            📋 Copy Reply
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function copyText(elementId, btn) {
+      const text = document.getElementById(elementId).innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btn.innerText;
+        btn.innerText = "✅ Copied!";
+        setTimeout(() => btn.innerText = orig, 1800);
+      });
+    }
+
+    function copyGeminiPrompt(btn) {
+      const msg = document.getElementById('clientMsgInput').value.trim();
+      const prompt = `I am Shabnam Akther Hira, founder of SnapLedger.ai (a WhatsApp receipt bookkeeping service for US contractors: 7-day free trial, then $149/mo Solo or $249/mo Crew, WhatsApp +8801918002306). A US client sent me this message:\n\n"${msg || '[paste message]'}"\n\nWrite a short, friendly, professional American-English reply.`;
+      navigator.clipboard.writeText(prompt).then(() => {
+        const orig = btn.innerText;
+        btn.innerText = "✅ Copied! Paste in Gemini App";
+        setTimeout(() => btn.innerText = orig, 2000);
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
