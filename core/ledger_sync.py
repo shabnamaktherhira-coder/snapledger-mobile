@@ -6,9 +6,11 @@ Guarantees 100% client data separation and official IRS Schedule C compliance.
 
 import os
 import re
+import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from datetime import datetime
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
@@ -234,7 +236,76 @@ class LedgerSynchronizer:
             ws_tx.column_dimensions[col_letter].width = max(max_len + 3, 14)
 
         wb.save(client_file)
+        self._inject_cached_values(client_file)
         return client_file
+
+    def _inject_cached_values(self, file_path: Path) -> None:
+        """
+        Populates cached <v> values on formula cells so mobile viewers and
+        lightweight previewers display totals while keeping live Excel formulas intact.
+        """
+        wb = load_workbook(file_path, data_only=False)
+        ws_tx = wb["All_Expenses"]
+
+        tx_totals: Dict[str, str] = {}
+        cat_sums: Dict[str, float] = {cat: 0.0 for cat in IRS_CATEGORIES}
+
+        for r in range(4, ws_tx.max_row + 1):
+            cat = str(ws_tx.cell(row=r, column=4).value or "")
+            sub = float(ws_tx.cell(row=r, column=5).value or 0.0)
+            tax = float(ws_tx.cell(row=r, column=6).value or 0.0)
+            row_total = round(sub + tax, 2)
+            tx_totals[f"G{r}"] = f"{row_total:.2f}"
+            if cat in cat_sums:
+                cat_sums[cat] = round(cat_sums[cat] + row_total, 2)
+
+        # Apply IRS 50% deduction rule to Line 24b Meals
+        deductible_sums: Dict[str, float] = {}
+        for cat in IRS_CATEGORIES:
+            val = cat_sums[cat]
+            if "24b" in cat.lower():
+                val = round(val * 0.50, 2)
+            deductible_sums[cat] = val
+
+        grand_total = round(sum(deductible_sums.values()), 2)
+
+        summary_vals: Dict[str, str] = {}
+        start_row = 4
+        total_row_idx = start_row + len(IRS_CATEGORIES)
+        for idx, cat in enumerate(IRS_CATEGORIES, start=start_row):
+            amt = deductible_sums[cat]
+            pct = (amt / grand_total) if grand_total > 0 else 0.0
+            summary_vals[f"B{idx}"] = f"{amt:.2f}"
+            summary_vals[f"C{idx}"] = f"{pct:.6f}"
+
+        summary_vals[f"B{total_row_idx}"] = f"{grand_total:.2f}"
+        summary_vals[f"C{total_row_idx}"] = "1.0" if grand_total > 0 else "0.0"
+
+        ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+        ET.register_namespace("", ns)
+
+        def patch_sheet_xml(xml_bytes: bytes, cell_values: Dict[str, str]) -> bytes:
+            root = ET.fromstring(xml_bytes)
+            for c in root.findall(f".//{{{ns}}}c"):
+                ref = c.attrib.get("r")
+                if ref in cell_values:
+                    v_el = c.find(f"{{{ns}}}v")
+                    if v_el is None:
+                        v_el = ET.SubElement(c, f"{{{ns}}}v")
+                    v_el.text = cell_values[ref]
+            return ET.tostring(root, encoding="utf-8", xml_declaration=True)
+
+        tmp_path = file_path.with_suffix(".tmp.xlsx")
+        with zipfile.ZipFile(file_path, "r") as zin, zipfile.ZipFile(tmp_path, "w", zipfile.ZIP_DEFLATED) as zout:
+            for item in zin.infolist():
+                data = zin.read(item.filename)
+                if item.filename == "xl/worksheets/sheet1.xml":
+                    data = patch_sheet_xml(data, tx_totals)
+                elif item.filename == "xl/worksheets/sheet2.xml":
+                    data = patch_sheet_xml(data, summary_vals)
+                zout.writestr(item, data)
+
+        tmp_path.replace(file_path)
 
     def list_clients(self) -> List[dict]:
         """Lists all isolated client Excel ledgers with receipt count and computed totals."""
