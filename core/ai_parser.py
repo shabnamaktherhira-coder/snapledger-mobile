@@ -121,7 +121,7 @@ class AIReceiptParser:
             """
             
             response = self._genai_client.models.generate_content(
-                model='gemini-2.5-flash',
+                model='gemini-3.5-flash-lite',
                 contents=[prompt, img]
             )
             
@@ -129,6 +129,14 @@ class AIReceiptParser:
             raw_text = re.sub(r"^```json\s*", "", raw_text)
             raw_text = re.sub(r"```$", "", raw_text).strip()
             data = json.loads(raw_text)
+
+            def to_float(val, default=0.0):
+                if val is None:
+                    return default
+                if isinstance(val, (int, float)):
+                    return float(val)
+                cleaned = re.sub(r"[^\d.\-]", "", str(val))
+                return float(cleaned) if cleaned else default
             
             cat = self.categorize_vendor(
                 data.get("vendor_name", ""),
@@ -140,12 +148,18 @@ class AIReceiptParser:
             items = [
                 ReceiptLineItem(
                     description=i.get("description", "Item"),
-                    quantity=float(i.get("quantity", 1.0) or 1.0),
-                    unit_price=float(i.get("unit_price", 0.0) or 0.0),
-                    total_price=float(i.get("total_price", 0.0) or 0.0),
+                    quantity=to_float(i.get("quantity"), 1.0),
+                    unit_price=to_float(i.get("unit_price"), 0.0),
+                    total_price=to_float(i.get("total_price"), 0.0),
                 )
                 for i in data.get("items", [])
             ]
+
+            total_val = to_float(data.get("total_amount"), 0.0)
+            tax_val = to_float(data.get("tax_amount"), 0.0)
+            sub_val = to_float(data.get("subtotal"), 0.0)
+            if sub_val == 0.0 and total_val > 0.0:
+                sub_val = round(max(0.0, total_val - tax_val), 2)
             
             return ParsedReceipt(
                 receipt_id=receipt_id,
@@ -156,14 +170,14 @@ class AIReceiptParser:
                 date=data.get("date", datetime.now().strftime("%Y-%m-%d")),
                 time=data.get("time"),
                 category=cat,
-                subtotal=float(data.get("subtotal", 0.0) or 0.0),
-                tax_amount=float(data.get("tax_amount", 0.0) or 0.0),
-                tip_amount=float(data.get("tip_amount", 0.0) or 0.0),
-                total_amount=float(data.get("total_amount", 0.0)),
+                subtotal=sub_val,
+                tax_amount=tax_val,
+                tip_amount=to_float(data.get("tip_amount"), 0.0),
+                total_amount=total_val,
                 payment_method=data.get("payment_method", "Card"),
                 items=items,
                 summary_note=data.get("summary_note"),
-                confidence=float(data.get("confidence", 0.98)),
+                confidence=to_float(data.get("confidence"), 0.98),
                 image_filename=Path(image_path).name
             )
         except Exception as e:
